@@ -1,0 +1,113 @@
+---
+import { baseUrl } from '@/utils/functions';
+
+const NUM_OF_CIRCLES = 20;
+const arrayOfSliders = Array.from({ length: NUM_OF_CIRCLES }, (_, i) =>
+  baseUrl(`/assets/wallpaper-${i + 1 + 100}.jpg`)
+);
+---
+
+<section class='am-hero'>
+  <aside class='am-container-circle'>
+    {
+      arrayOfSliders.map((src, i) => (
+        <div
+          class='anchor-circle'
+          style={{ '--r': `${(360 / NUM_OF_CIRCLES) * (i + 1)}deg` }}
+        >
+          <img class='am-circle' src={src} draggable='false' />
+        </div>
+      ))
+    }
+  </aside>
+</section>
+
+<script>
+  import { $, $$ } from '@/utils/functions';
+  import gsap from 'gsap';
+  import Draggable from 'gsap/Draggable';
+  import InertiaPlugin from 'gsap/InertiaPlugin';
+  gsap.registerPlugin(Draggable, InertiaPlugin);
+  const $containerCircle = $('.am-container-circle') as HTMLElement;
+  const $allCircles = $$('.anchor-circle');
+  Draggable.create($containerCircle, {
+    type: 'rotation',
+    inertia: true,
+    // onDrag: () => {
+    //   const rotationValue = gsap.getProperty($containerCircle, 'rotation');
+    //   const value = Number(rotationValue) % 360;
+    //   $allCircles.forEach(circleAnchor => {
+    //     const computedStyle = window.getComputedStyle(circleAnchor);
+    //     const transformValue = computedStyle.getPropertyValue('transform');
+    //     const rotationDegrees = getRotationDegreesFromMatrix(transformValue);
+    //     circleAnchor.style.transform = `rotate(${rotationDegrees + value}deg)`;
+    //   });
+    //   console.log(value);
+    // }
+    onDrag: function () {
+      const containerRotation =
+        Number(gsap.getProperty($containerCircle, 'rotation')) % 360;
+
+      $allCircles.forEach(circleAnchor => {
+        const rValue = getRotationFromCSSVar(circleAnchor, '--r'); 
+        const img = circleAnchor.querySelector('.am-circle');
+        if (img) {
+          const totalRotation = containerRotation + rValue;
+          gsap.set(img, { rotation: -totalRotation });
+        }
+      });
+    },
+    onThrowUpdate: function () {
+      this.vars.onDrag.call(this);
+    }
+  });
+
+  function getRotationFromCSSVar(element, varName) {
+    const value = getComputedStyle(element).getPropertyValue(varName).trim();
+    if (!value.endsWith('deg')) return 0;
+    return parseFloat(value.replace('deg', ''));
+  }
+</script>
+
+<style>
+  .am-hero {
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-wrap: wrap;
+    overflow: hidden;
+    place-content: center;
+    background: linear-gradient(
+      to right,
+      #4776e6,
+      #8e54e9
+    ); /* W3C, IE 10+/ Edge, Firefox 16+, Chrome 26+, Opera 12+, Safari 7+ */
+  }
+
+  .am-container-circle {
+    --size: 30vmax;
+    --origin: calc(var(--size) / 2);
+    width: var(--size);
+    height: var(--size);
+    border: 0.1vmax solid #000;
+    border-radius: 50% / 40%;
+    /* border-radius: 50%; */
+
+    .anchor-circle {
+      width: 6vmax;
+      height: 6vmax;
+      position: absolute;
+      transform-origin: var(--origin) var(--origin);
+      transform: rotate(var(--r));
+      border-radius: 50%;
+
+      .am-circle {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: inherit;
+        transform: rotate(calc(var(--r) * -1));
+      }
+    }
+  }
+</style>
